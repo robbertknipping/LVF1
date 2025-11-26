@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesvoorbereiding Mission Control (met Tijd-tracker)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            transform: translateY(-4px);
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        .label {
+            display: block;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            height: 1.25rem;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background-color: #10b981;
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+            text-align: center;
+            color: white;
+            font-weight: 600;
+            line-height: 1.25rem;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.5rem;
+        }
+        textarea.input-field {
+            min-height: 100px;
+        }
+        #exportModal.hidden, #chat-container.hidden {
+            display: none;
+        }
+        /* Chatbot styles */
+        #chat-fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 4rem;
+            height: 4rem;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            z-index: 1000;
+        }
+        #chat-fab:hover {
+            transform: scale(1.1);
+        }
+        #chat-container {
+            position: fixed;
+            bottom: 7rem;
+            right: 2rem;
+            width: 90%;
+            max-width: 400px;
+            height: 500px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1000;
+        }
+        #chat-header {
+            background-color: #3b82f6;
+            color: white;
+            padding: 1rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #chat-messages {
+            flex-grow: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .message {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.4; 
+        }
+        .message.user {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+        .message.bot {
+            background-color: #dbeafe;
+            color: #1e40af;
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+        }
+        #chat-form {
+            padding: 1rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800">Lesvoorbereiding Mission Control</h1>
+            <p class="text-lg text-gray-600 mt-2">Jouw missie: bereid de perfecte les voor en scoor die voldoende!</p>
+        </header>
+
+        <div class="card">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">Missie Voortgang</h2>
+            <div class="progress-bar-container">
+                <div id="progressBar" class="progress-bar">0%</div>
+            </div>
+            
+            <div id="time-tracking" class="mt-4 pt-4 border-t border-gray-200">
+                <div class="flex justify-between items-center text-lg font-medium text-gray-700">
+                    <span>Beschikbare tijd: <span id="availableTimeDisplay" class="font-bold">0</span> min</span>
+                    <span>Totaal gepland: <span id="totalTimeDisplay" class="font-bold text-blue-600">0</span> min</span>
+                </div>
+                <p id="timeWarning" class="text-sm font-semibold text-center text-red-600 hidden mt-2"></p>
+            </div>
+            </div>
+
+        <div id="mission-details" class="card">
+            <h2 class="section-title">Missie Details</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div><label for="naam" class="label">Naam</label><input type="text" id="naam" class="input-field" placeholder="Jouw volledige naam" data-label="Naam"></div>
+                <div><label for="klas" class="label">Klas</label><input type="text" id="klas" class="input-field" placeholder="Jouw klas" data-label="Klas"></div>
+                <div><label for="datum" class="label">Datum/Tijd</label><input type="datetime-local" id="datum" class="input-field" data-label="Datum/Tijd"></div>
+                <div><label for="praktijkopdracht" class="label">Praktijkopdracht</label><input type="text" id="praktijkopdracht" class="input-field" placeholder="Naam van de opdracht" data-label="Praktijkopdracht"></div>
+            </div>
+        </div>
+
+        <div id="situation-analysis" class="card">
+            <h2 class="section-title">Fase 1: De Beginsituatie Analyseren</h2>
+            <div class="space-y-6">
+                <div><label for="trainingsdoelen" class="label">Trainingsdoelen (kort)</label><input type="text" id="trainingsdoelen" data-label="Trainingsdoelen" class="input-field" placeholder="Bv. Kennismaken met..., verbeteren van..., aanleren van..."></div>
+                
+                <div>
+                    <label class="label">1a. Algemene gegevens groep</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <input type="text" class="input-field" id="aantal_jl" data-label="Aantal jongens/meisjes" placeholder="Aantal jongens/meisjes">
+                        <input type="text" class="input-field" id="leeftijd_jl" data-label="Leeftijd" placeholder="Gemiddelde leeftijd">
+                    </div>
+                </div>
+                <div>
+                    <label class="label">1b. Specifieke gegevens groep</label>
+                    <div class="space-y-4">
+                        <textarea class="input-field" id="motorisch_jl" data-label="Motorisch" placeholder="Motorisch: wat kunnen ze al met betrekking tot het lesdoel?"></textarea>
+                        <textarea class="input-field" id="cognitief_jl" data-label="Cognitief" placeholder="Cognitief: wat weten ze al met betrekking tot het lesdoel?"></textarea>
+                        <textarea class="input-field" id="sociaal_affectief_jl" data-label="Sociaal-affectief" placeholder="Sociaal-affectief: hoe gedragen ze zich?"></textarea>
+                    </div>
+                </div>
+                <div><label for="individueel" class="label">2. Individuele gegevens</label><textarea id="individueel" data-label="Individuele gegevens" class="input-field" placeholder="Zijn er deelnemers met bijzonderheden waar je rekening mee moet houden?"></textarea></div>
+                <div><label for="lesgever" class="label">3. Gegevens lesgever</label><textarea id="lesgever" data-label="Gegevens lesgever" class="input-field" placeholder="Welke ervaring heb jij als lesgever met dit doel? Wat zijn je sterke punten?"></textarea></div>
+                <div>
+                    <label class="label">4. Randvoorwaarden</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <input type="text" class="input-field" id="lestijd_rvw" data-label="Lestijd" placeholder="Lestijd in minuten">
+                        <input type="text" class="input-field" id="ruimte_rvw" data-label="Ruimte" placeholder="Ruimte (bv. gymzaal)">
+                        <input type="text" class="input-field" id="materialen_rvw" data-label="Materialen" placeholder="Benodigde materialen">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">Fase 2: Het Plan Uitwerken</h2>
+            <div id="lesonderdelen" class="space-y-8">
+                </div>
+            </div>
+        
+        <div class="card text-center">
+             <h2 class="section-title">Missie Voltooien</h2>
+             <p class="text-gray-600 mb-4">Klaar met de voorbereiding? Check je voortgang. Lever je missie dan in bij je docent!</p>
+             <button id="exportBtn" class="btn btn-primary">Exporteer als Tekst</button>
+             <p class="text-sm text-gray-500 mt-4">Let op: dit formulier wordt niet automatisch opgeslagen. Kopieer je tekst als je het later wilt gebruiken.</p>
+        </div>
+    </div>
+
+    <div id="add-exercise-container" class="mt-8 text-center">
+        <button id="addExerciseBtn" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg> Voeg Oefening Toe</button>
+    </div>
+
+
+    <div id="exportModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl">
+            <h2 class="text-2xl font-bold mb-4">Geëxporteerde Tekst</h2>
+            <p class="mb-4 text-gray-600">Kopieer de onderstaande tekst en plak deze in je Word-document.</p>
+            <textarea id="exportTextArea" readonly class="w-full h-64 p-3 border border-gray-300 rounded-md bg-gray-50"></textarea>
+            <div class="mt-6 flex justify-end space-x-4">
+                <button id="copyBtn" class="btn btn-primary">Kopieer naar Klembord</button>
+                <button id="closeModalBtn" class="btn btn-secondary">Sluiten</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-fab">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.839 8.839 0 01-4.083-.982A.5.5 0 005 16.517V15a1 1 0 00-1-1H2a2 1 0 01-2-2V6a2 2 0 012-2h12a2 2 0 012 2v4z" clip-rule="evenodd" />
+            <path d="M14 8a1 1 0 10-2 0v2a1 1 0 102 0V8z" />
+            <path d="M10 8a1 1 0 10-2 0v2a1 1 0 102 0V8z" />
+            <path d="M6 8a1 1 0 10-2 0v2a1 1 0 102 0V8z" />
+        </svg>
+    </div>
+    <div id="chat-container" class="hidden">
+        <div id="chat-header">
+            <span>Hulp nodig? Vraag het de assistent!</span>
+            <button id="close-chat" class="text-white text-2xl leading-none" >&times;</button>
+        </div>
+        <div id="chat-messages">
+            <div class="message bot">Hallo! Ik ben jouw LO-assistent. Hoe kan ik je helpen bij het invullen van je lesvoorbereiding? Stel me een vraag over een van de velden!</div>
+        </div>
+        <form id="chat-form">
+            <input type="text" id="chat-input" class="input-field flex-grow" placeholder="Typ je vraag..." autocomplete="off">
+            <button type="submit" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+        </form>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const exerciseContainer = document.getElementById('lesonderdelen');
+            // BIJGEWERKT: Knop en zijn container apart vinden
+            const addExerciseBtn = document.getElementById('addExerciseBtn');
+            const addExerciseBtnContainer = document.getElementById('add-exercise-container');
+            let exerciseCounter = 1; 
+
+            function createLessonPart(type, title, isRemovable = true) {
+                 const item = document.createElement('div');
+                 item.className = 'lesonderdeel-item p-6 border border-gray-200 rounded-lg relative';
+                 
+                 let content = `
+                    ${isRemovable ? '<button class="absolute top-2 right-2 text-gray-400 hover:text-red-500 text-2xl" onclick="this.parentElement.remove(); updateProgress(); updateExerciseNumbers(); updateTimeTracking();">&times;</button>' : ''}
+                    <h3 class="text-lg font-bold text-blue-600 mb-4">${title}</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                 `;
+
+                 if (type === 'intro' || type === 'exercise') {
+                     content += `
+                        <div>
+                            <label class="label">Tijd</label><input type="text" class="input-field lesson-part-time" data-label="Tijd" placeholder="bv. 5 minuten">
+                            <label class="label mt-4">Bewegingsvorm/Basisvorm</label><textarea class="input-field" data-label="Bewegingsvorm/Basisvorm" placeholder="Wat doet de deelnemer?"></textarea>
+                            <label class="label mt-4">Organisatie/Plattegrond</label><textarea class="input-field" data-label="Organisatie/Plattegrond" placeholder="Beschrijf de opstelling."></textarea>
+                            ${type === 'exercise' ? '<label class="label mt-4">Materialen</label><input type="text" class="input-field" data-label="Materialen" placeholder="Welke materialen zijn nodig?">' : ''}
+                        </div>
+                        <div>
+                            <label class="label">Didactisch handelen</label>
+                            <div class="space-y-3">
+                                <textarea class="input-field" data-label="Wat zeg je" placeholder="Wat zeg je? (De exacte tekst)"></textarea>
+                                <textarea class="input-field" data-label="Wat doe je" placeholder="Wat doe je? (bv. voordoen)"></textarea>
+                                <textarea class="input-field" data-label="Waar let je op" placeholder="Waar let je op? (Coachingpunten)"></textarea>
+                            </div>
+                            ${type === 'exercise' ? '<label class="label mt-4">Aanpassingen</label><textarea class="input-field" data-label="Aanpassingen" placeholder="Hoe kun je de oefening aanpassen?"></textarea>' : ''}
+                        </div>
+                     `;
+                 } else if (type === 'closing') {
+                     content += `
+                        <div>
+                            <label class="label">Tijd</label><input type="text" class="input-field lesson-part-time" data-label="Tijd" placeholder="bv. 5 minuten">
+                            <label class="label mt-4">Activiteit</label><textarea class="input-field" data-label="Activiteit" placeholder="Wat doen de deelnemers in de afsluiting?"></textarea>
+                        </div>
+                        <div>
+                            <label class="label">Didactisch handelen</label>
+                            <div class="space-y-3">
+                                <textarea class="input-field" data-label="Wat zeg je" placeholder="Wat zeg je?"></textarea>
+                                <textarea class="input-field" data-label="Wat doe je" placeholder="Wat doe je?"></textarea>
+                                <textarea class="input-field" data-label="Waar let je op" placeholder="Waar let je op?"></textarea>
+                            </div>
+                        </div>
+                     `;
+                 }
+                 content += `</div>`;
+                 item.innerHTML = content;
+                 item.dataset.type = type; 
+                 return item;
+            }
+
+            function updateExerciseNumbers() {
+                let currentExerciseNumber = 1;
+                document.querySelectorAll('#lesonderdelen .lesonderdeel-item').forEach(item => {
+                    if (item.dataset.type === 'exercise') {
+                        item.querySelector('h3').textContent = `Oefening ${currentExerciseNumber}`;
+                        currentExerciseNumber++;
+                    }
+                });
+                exerciseCounter = currentExerciseNumber; // Update de teller
+            }
+
+            // Voeg de inleiding, Oefening 1 en afsluiting standaard toe bij het laden
+            const intro = createLessonPart('intro', 'Inleiding / Warming-up', false);
+            const exercise1 = createLessonPart('exercise', 'Oefening 1', false); 
+            const closing = createLessonPart('closing', 'Afsluiting / Cooling-down', false);
+            
+            // BIJGEWERKT: Volgorde van toevoegen aangepast
+            exerciseContainer.appendChild(intro);
+            exerciseContainer.appendChild(exercise1);
+            exerciseContainer.appendChild(addExerciseBtnContainer); // Voeg de knop-container toe
+            exerciseContainer.appendChild(closing); // Voeg afsluiting als laatste toe
+
+            addExerciseBtn.addEventListener('click', () => {
+                // BIJGEWERKT: Titel gebruikt nu de teller (die start bij 1, dus +1 klopt)
+                const newExercise = createLessonPart('exercise', `Oefening ${exerciseCounter}`);
+                // BIJGEWERKT: Voeg de nieuwe oefening toe vóór de knop-container
+                exerciseContainer.insertBefore(newExercise, addExerciseBtnContainer);
+                updateExerciseNumbers(); // Update nummers na toevoegen
+                addEventListenersToInputs(); // Zorg dat nieuwe velden ook progress updaten
+                updateTimeTracking(); // Update tijd na toevoegen
+            });
+            
+            updateExerciseNumbers();
+
+            // --- Progress Bar Logic ---
+            const progressBar = document.getElementById('progressBar');
+            function updateProgress() {
+                const inputs = document.querySelectorAll('.input-field:not(#chat-input)'); // Sluit chat input uit
+                let totalInputs = inputs.length;
+                let filledInputs = 0;
+                inputs.forEach(input => {
+                    if (input.value.trim() !== '') {
+                        filledInputs++;
+                    }
+                });
+                const progress = totalInputs > 0 ? Math.round((filledInputs / totalInputs) * 100) : 0;
+                progressBar.style.width = progress + '%';
+                progressBar.textContent = progress + '%';
+            }
+            function addEventListenersToInputs() {
+                const inputs = document.querySelectorAll('.input-field:not(#chat-input)');
+                inputs.forEach(input => {
+                    input.removeEventListener('input', updateProgress); // Voorkom dubbele listeners
+                    input.addEventListener('input', updateProgress);
+                });
+                updateProgress();
+            }
+            addEventListenersToInputs();
+
+            // --- Export Logic ---
+            const exportBtn = document.getElementById('exportBtn');
+            const exportModal = document.getElementById('exportModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const exportTextArea = document.getElementById('exportTextArea');
+
+            exportBtn.addEventListener('click', () => {
+                let exportText = "LESVOORBEREIDINGSFORMULIER\n";
+                exportText += "============================\n\n";
+
+                exportText += "ALGEMENE GEGEVENS\n------------------------\n";
+                document.querySelectorAll('#mission-details .input-field').forEach(input => {
+                    if (input.value) exportText += `${input.dataset.label || input.id}: ${input.value}\n`;
+                });
+                exportText += "\n";
+
+                exportText += "FASE 1: DE BEGINSITUATIE ANALYSEREN\n--------------------------------------\n";
+                const trainingsdoelenInput = document.getElementById('trainingsdoelen');
+                if (trainingsdoelenInput.value) {
+                    exportText += `${trainingsdoelenInput.dataset.label || trainingsdoelenInput.placeholder}: ${trainingsdoelenInput.value}\n`;
+                }
+                document.querySelectorAll('#situation-analysis .input-field:not(#trainingsdoelen)').forEach(input => {
+                    if (input.value) exportText += `${input.dataset.label || input.id}: ${input.value}\n`;
+                });
+                exportText += "\n";
+                
+                exportText += "FASE 2: HET PLAN UITWERKEN\n---------------------------\n";
+                document.querySelectorAll('#lesonderdelen .lesonderdeel-item').forEach(part => {
+                    exportText += `\n--- ${part.querySelector('h3').textContent.toUpperCase()} ---\n`;
+                    part.querySelectorAll('.input-field').forEach(input => { 
+                        if (input.value) { 
+                            exportText += `${input.dataset.label || input.placeholder}: ${input.value}\n`; 
+                        }
+                    });
+                });
+                exportTextArea.value = exportText;
+                exportModal.classList.remove('hidden');
+            });
+
+            closeModalBtn.addEventListener('click', () => { exportModal.classList.add('hidden'); });
+            copyBtn.addEventListener('click', () => {
+                exportTextArea.select(); document.execCommand('copy'); copyBtn.textContent = 'Gekopieerd!';
+                setTimeout(() => { copyBtn.textContent = 'Kopieer naar Klembord'; }, 2000);
+            });
+
+            
+            // --- NIEUWE TIJD TRACKING LOGICA ---
+            const availableTimeInput = document.getElementById('lestijd_rvw');
+            const totalTimeDisplay = document.getElementById('totalTimeDisplay');
+            const availableTimeDisplay = document.getElementById('availableTimeDisplay');
+            const timeWarning = document.getElementById('timeWarning');
+
+            function updateTimeTracking() {
+                // 1. Haal beschikbare tijd
+                const availableTime = parseInt(availableTimeInput.value) || 0;
+                availableTimeDisplay.textContent = availableTime;
+
+                // 2. Bereken totale geplande tijd
+                let totalTime = 0;
+                const timeInputs = document.querySelectorAll('.lesson-part-time');
+                timeInputs.forEach(input => {
+                    const time = parseInt(input.value) || 0; // parseInt("5 minuten") wordt 5
+                    totalTime += time;
+                });
+                totalTimeDisplay.textContent = totalTime;
+
+                // 3. Toon waarschuwing en update kleuren
+                if (availableTime > 0) {
+                    if (totalTime > availableTime) {
+                        timeWarning.textContent = `Je zit ${totalTime - availableTime} minuten over de beschikbare tijd!`;
+                        timeWarning.classList.remove('hidden');
+                        timeWarning.classList.remove('text-green-600');
+                        timeWarning.classList.add('text-red-600');
+                        totalTimeDisplay.classList.add('text-red-600');
+                        totalTimeDisplay.classList.remove('text-blue-600', 'text-green-600');
+                    } else if (totalTime < availableTime) {
+                         timeWarning.textContent = `Je hebt nog ${availableTime - totalTime} minuten over.`;
+                         timeWarning.classList.remove('hidden');
+                         timeWarning.classList.remove('text-red-600');
+                         timeWarning.classList.add('text-green-600');
+                         totalTimeDisplay.classList.add('text-green-600');
+                         totalTimeDisplay.classList.remove('text-blue-600', 'text-red-600');
+                    } else { // totalTime == availableTime
+                        timeWarning.textContent = `Perfect! Je planning is precies ${availableTime} minuten.`;
+                        timeWarning.classList.remove('hidden');
+                        timeWarning.classList.add('text-green-600');
+                        timeWarning.classList.remove('text-red-600');
+                        totalTimeDisplay.classList.add('text-green-600');
+                        totalTimeDisplay.classList.remove('text-blue-600', 'text-red-600');
+                    }
+                } else {
+                    timeWarning.classList.add('hidden'); // Geen beschikbare tijd ingevuld, geen waarschuwing
+                    totalTimeDisplay.classList.add('text-blue-600');
+                    totalTimeDisplay.classList.remove('text-red-600', 'text-green-600');
+                }
+            }
+
+            // Koppel de time tracking aan de relevante velden
+            // Gebruik event delegation voor dynamisch toegevoegde velden
+            document.addEventListener('input', function(event) {
+                if (event.target.classList.contains('lesson-part-time') || event.target.id === 'lestijd_rvw') {
+                    updateTimeTracking();
+                }
+            });
+
+            // Eerste keer laden
+            updateTimeTracking();
+            // --- EINDE NIEUWE TIJD TRACKING LOGICA ---
+
+
+            // --- Chatbot Logic (Simpel & Werkend) ---
+            const chatFab = document.getElementById('chat-fab');
+            const chatContainer = document.getElementById('chat-container');
+            const closeChatBtn = document.getElementById('close-chat');
+            const chatForm = document.getElementById('chat-form');
+            const chatInput = document.getElementById('chat-input');
+            const chatMessages = document.getElementById('chat-messages');
+
+            chatFab.addEventListener('click', () => chatContainer.classList.remove('hidden'));
+            closeChatBtn.addEventListener('click', () => chatContainer.classList.add('hidden'));
+
+            // De simpele kennisbasis van de chatbot, AANGEPAST VOOR LO
+            const knowledgeBase = [
+                // (Kennisbasis is hier ingekort voor leesbaarheid, maar is identiek aan vorige versie)
+                { questions: ["hallo", "hoi"], answer: "Hallo! Ik ben je LO-assistent. Stel me een vraag, bijvoorbeeld: 'Wat zijn trainingsdoelen?'" },
+                { questions: ["trainingsdoel", "lesdoel"], answer: "De <strong>trainingsdoelen</strong> zijn wat je de leerlingen wilt leren. Bijvoorbeeld: 'Balans verbeteren' of 'Aanleren van de borstwaartse rol'." },
+                { questions: ["beginsituatie", "fase 1"], answer: "De <strong>beginsituatie</strong> is een analyse van de groep. Wat kunnen ze al? Wat weten ze al? Dit helpt je om de les op hun niveau af te stemmen." },
+                { questions: ["motorisch"], answer: "<strong>Motorisch</strong> gaat over hoe de leerlingen bewegen. Zijn ze handig met ballen? Kunnen ze goed rennen en springen?" },
+                { questions: ["cognitief"], answer: "<strong>Cognitief</strong> gaat over wat de leerlingen weten en snappen. Kennen ze de spelregels al? Snappen ze tactiek?" },
+                { questions: ["sociaal", "affectief"], answer: "<strong>Sociaal-affectief</strong> gaat over hoe leerlingen met elkaar en met de les omgaan. Helpen ze elkaar? Kunnen ze tegen hun verlies?" },
+                { questions: ["individueel", "bijzonderheden"], answer: "Zijn er <strong>individuele</strong> leerlingen waar je extra op moet letten? Denk aan blessures, (faal)angst, een bril, astma, etc." },
+                { questions: ["randvoorwaarden", "materialen", "ruimte", "tijd"], answer: "De <strong>randvoorwaarden</strong> zijn de praktische dingen: <br>1. <strong>Lestijd:</strong> Hoeveel minuten heb je?<br>2. <strong>Ruimte:</strong> Is het een grote zaal of een veld?<br>3. <strong>Materialen:</strong> Welke spullen heb je?" },
+                { questions: ["plan uitwerken", "fase 2"], answer: "Dit is het hart van je les! Je deelt je les op in 3 delen:<br>1. <strong>Inleiding (Warming-up)</strong><br>2. <strong>Oefeningen (Kern)</strong><Tbr>3. <strong>Afsluiting (Cooling-down)</strong>" },
+                { questions: ["inleiding", "warming-up"], answer: "De <strong>inleiding</strong> (of warming-up) is de start van je les. Het doel is de leerlingen fysiek en mentaal klaar te maken voor de les. Een actief tikspel is vaak een goede keuze!" },
+                { questions: ["afsluiting", "cooling-down"], answer: "De <strong>afsluiting</strong> brengt de hartslag weer omlaag. Dit kan een rustig spel zijn, een korte nabespreking, of samen de spullen opruimen." },
+                { questions: ["didactisch handelen", "wat zeg je", "wat doe je"], answer: "<strong>Didactisch handelen</strong> is hoe jij lesgeeft.<br><strong>Wat zeg je:</strong> Schrijf je instructie letterlijk op. Kort en duidelijk!<br><strong>Wat doe je:</strong> Doe je de oefening voor (demonstratie)?<br><strong>Waar let je op:</strong> Dit zijn je coachpunten (bv. 'knieën buigen')." },
+                { questions: ["bedankt", "dankje"], answer: "Graag gedaan! Succes met je lesvoorbereiding!" }
+            ];
+
+            chatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const userMessage = chatInput.value.trim();
+                if (!userMessage) return;
+
+                addMessage(userMessage, 'user');
+                chatInput.value = '';
+                
+                let botResponse = "Sorry, ik heb geen antwoord op die vraag. Probeer het anders te formuleren (bv. 'wat is motorisch?').";
+                const userMessageLower = userMessage.toLowerCase();
+
+                for (const entry of knowledgeBase) {
+                    if (entry.questions.some(q => userMessageLower.includes(q))) {
+                        botResponse = entry.answer;
+                        break;
+                    }
+                }
+                
+                setTimeout(() => {
+                    addMessage(botResponse, 'bot');
+                }, 500);
+            });
+            
+            function addMessage(text, type) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                messageDiv.innerHTML = text; 
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight; 
+                return messageDiv;
+            }
+        });
+    </script>
+</body>
+</html>
